@@ -200,7 +200,7 @@
               !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 ||
               typeof item.category !== "string" || !item.category.trim() ||
               !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
-              Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || item.date > localDateString()) {
+              Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || localDateString(new Date(item.date + "T00:00:00")) !== item.date || item.date > localDateString()) {
             throw new Error("Backup contains an invalid transaction.");
           }
           return {
