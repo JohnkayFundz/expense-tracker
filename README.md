@@ -7,9 +7,10 @@ A responsive, mobile-friendly personal finance dashboard built with HTML, CSS, a
 - Dashboard summary for total balance, income, and expenses
 - Add income or expense transactions with description, amount, category, and date
 - Search and filter transaction history
-- Delete transactions
+- Edit and delete transactions
 - Export all transactions to a CSV file for a personal backup or spreadsheet review
 - Automatic spending breakdown by category
+- Set a monthly spending budget and track progress against expenses in the current month
 - Light and dark themes with a saved preference
 - Responsive layout for phones, tablets, and desktops
 - Browser local storage for transactions and theme preferences
