@@ -304,9 +304,10 @@
       return;
     }
     const wasEditing = Boolean(state.editingId);
+    const savedType = state.type;
     resetEditor();
     render();
-    showToast(wasEditing ? "Transaction updated." : `${state.type === "income" ? "Income" : "Expense"} saved successfully.`);
+    showToast(wasEditing ? "Transaction updated." : `${savedType === "income" ? "Income" : "Expense"} saved successfully.`);
   }
 
   function showError(message) {
