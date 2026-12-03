@@ -108,6 +108,9 @@ h2 { font-size: 16px; margin-bottom: 0; }
 .transaction-amount { font-size: 11px; font-weight: 700; white-space: nowrap; }
 .transaction-amount.income { color: var(--green); }
 .transaction-amount.expense { color: var(--red); }
+.transaction-actions { display: flex; align-items: center; gap: 3px; }
+.edit-button { padding: 5px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--green); font-size: 9px; font-weight: 700; }
+.edit-button:hover { background: var(--green-soft); }
 .delete-button { width: 27px; height: 27px; border: 0; border-radius: 7px; background: transparent; color: #a5afab; font-size: 15px; }
 .delete-button:hover { background: var(--red-soft); color: var(--red); }
 .right-column { display: grid; gap: 20px; }
@@ -128,6 +131,16 @@ h2 { font-size: 16px; margin-bottom: 0; }
 .form-field { min-width: 0; }
 .form-field .text-input { padding: 0 7px; }
 .submit-button { width: 100%; margin-top: 18px; }
+.cancel-edit-button { width: 100%; margin-top: 8px; min-height: 34px; }
+.budget-form { display: grid; }
+.budget-save { justify-self: start; margin-top: 10px; min-height: 34px; }
+.budget-summary { margin-top: 16px; }
+.budget-values { display: grid; gap: 7px; font-size: 10px; color: var(--muted); }
+.budget-values strong { color: var(--text); font-size: 12px; }
+.budget-track { margin-top: 11px; height: 8px; }
+.progress-fill.over-budget { background: var(--red); }
+.budget-remaining { margin: 9px 0 0; color: var(--green); font-size: 10px; font-weight: 700; }
+.over-budget-text { color: var(--red); }
 .form-footnote { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--muted); font-size: 9px; }
 .form-error { margin: 10px 0 0; color: var(--red); font-size: 11px; line-height: 1.5; }
 .insights-panel .panel-heading { margin-bottom: 15px; }

@@ -3,11 +3,12 @@
 
   const STORAGE_KEY = "spendwise.transactions.v1";
   const THEME_KEY = "darkMode";
+  const BUDGET_KEY = "spendwise.monthlyBudget.v1";
   const CATEGORIES = {
     expense: ["Food & Dining", "Transport", "Shopping", "Bills", "Health", "Education", "Entertainment", "Home", "Other"],
     income: ["Salary", "Freelance", "Business", "Investment", "Gift", "Other"]
   };
-  const state = { transactions: [], filter: "all", search: "", type: "expense", toastTimer: null };
+  const state = { transactions: [], filter: "all", search: "", type: "expense", toastTimer: null, editingId: null, monthlyBudget: 0 };
 
   const $ = (selector) => document.querySelector(selector);
   const els = {
@@ -29,7 +30,12 @@
     themeIcon: $("#themeIcon"),
     today: $("#todayLabel"),
     toast: $("#toast"),
-    exportButton: $("#exportCsv")
+    exportButton: $("#exportCsv"),
+    submitButton: $("#submitTransaction"),
+    cancelEdit: $("#cancelEdit"),
+    budgetForm: $("#budgetForm"),
+    monthlyBudget: $("#monthlyBudget"),
+    budgetSummary: $("#budgetSummary")
   };
 
   const money = (value) => new Intl.NumberFormat("en-NG", {
@@ -126,7 +132,7 @@
         <span class="transaction-symbol ${item.type}" aria-hidden="true">${symbol}</span>
         <span class="transaction-copy"><strong>${escapeHTML(item.description)}</strong><small>${escapeHTML(item.category)} · ${formatDate(item.date)}</small></span>
         <span class="transaction-amount ${item.type}">${amount}</span>
-        <button class="delete-button" type="button" data-delete="${escapeHTML(item.id)}" aria-label="Delete ${escapeHTML(item.description)}" title="Delete transaction">×</button>
+        <span class="transaction-actions"><button class="edit-button" type="button" data-edit="${escapeHTML(item.id)}" aria-label="Edit ${escapeHTML(item.description)}" title="Edit transaction">Edit</button><button class="delete-button" type="button" data-delete="${escapeHTML(item.id)}" aria-label="Delete ${escapeHTML(item.description)}" title="Delete transaction">×</button></span>
       </article>`;
     }).join("");
   }
@@ -182,6 +188,52 @@
     updateSummary();
     renderTransactions();
     renderCategoryBreakdown();
+    renderBudget();
+  }
+
+  function currentMonthExpenses() {
+    const month = localDateString().slice(0, 7);
+    return state.transactions
+      .filter((item) => item.type === "expense" && item.date.slice(0, 7) === month)
+      .reduce((sum, item) => sum + item.amount, 0);
+  }
+
+  function renderBudget() {
+    if (!state.monthlyBudget) {
+      els.budgetSummary.innerHTML = '<p class="insight-empty">Set a budget to track your spending this month.</p>';
+      return;
+    }
+    const spent = currentMonthExpenses();
+    const remaining = state.monthlyBudget - spent;
+    const percentage = Math.min(100, (spent / state.monthlyBudget) * 100);
+    const over = remaining < 0;
+    els.budgetSummary.innerHTML = `<div class="budget-values"><span>Spent this month</span><strong>${money(spent)} / ${money(state.monthlyBudget)}</strong></div><div class="progress-track budget-track" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(percentage)}"><div class="progress-fill ${over ? "over-budget" : ""}" style="width:${percentage}%"></div></div><p class="budget-remaining ${over ? "over-budget-text" : ""}">${over ? `You are ${money(Math.abs(remaining))} over budget.` : `${money(remaining)} remaining this month.`}</p>`;
+  }
+
+  function resetEditor() {
+    state.editingId = null;
+    els.form.reset();
+    els.date.value = localDateString();
+    setType("expense");
+    els.submitButton.innerHTML = 'Save transaction <span aria-hidden="true">↗</span>';
+    els.cancelEdit.hidden = true;
+    els.error.hidden = true;
+  }
+
+  function startEditing(id) {
+    const item = state.transactions.find((transaction) => transaction.id === id);
+    if (!item) return;
+    state.editingId = id;
+    els.description.value = item.description;
+    els.amount.value = item.amount;
+    els.date.value = item.date;
+    setType(item.type);
+    updateCategories(item.category);
+    els.submitButton.textContent = "Update transaction";
+    els.cancelEdit.hidden = false;
+    els.error.hidden = true;
+    $("#addTransaction").scrollIntoView({ behavior: "smooth", block: "start" });
+    els.description.focus({ preventScroll: true });
   }
 
   function updateCategories(preferredValue) {
@@ -235,26 +287,27 @@
     if (!date || date > localDateString()) return showError("Choose a valid date that is not in the future.");
     if (!category) return showError("Choose a category.");
 
-    const transaction = {
-      id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `tx-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      description,
-      amount: Math.round((amount + Number.EPSILON) * 100) / 100,
-      category,
-      date,
-      type: state.type,
-      createdAt: Date.now()
-    };
-    state.transactions.push(transaction);
+    const roundedAmount = Math.round((amount + Number.EPSILON) * 100) / 100;
+    const previous = state.transactions;
+    if (state.editingId) {
+      state.transactions = state.transactions.map((item) => item.id === state.editingId
+        ? { ...item, description, amount: roundedAmount, category, date, type: state.type }
+        : item);
+    } else {
+      state.transactions = [...state.transactions, {
+        id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `tx-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        description, amount: roundedAmount, category, date, type: state.type, createdAt: Date.now()
+      }];
+    }
     if (!persistTransactions()) {
-      state.transactions.pop();
+      state.transactions = previous;
       return;
     }
-    els.form.reset();
-    els.date.value = localDateString();
-    setType(state.type);
-    els.error.hidden = true;
+    const wasEditing = Boolean(state.editingId);
+    const savedType = state.type;
+    resetEditor();
     render();
-    showToast(`${state.type === "income" ? "Income" : "Expense"} saved successfully.`);
+    showToast(wasEditing ? "Transaction updated." : `${savedType === "income" ? "Income" : "Expense"} saved successfully.`);
   }
 
   function showError(message) {
@@ -277,6 +330,9 @@
 
   function initialize() {
     state.transactions = loadTransactions();
+    try { state.monthlyBudget = Math.max(0, Number(localStorage.getItem(BUDGET_KEY)) || 0); }
+    catch (error) { console.warn("Budget preference unavailable.", error); }
+    if (state.monthlyBudget) els.monthlyBudget.value = state.monthlyBudget;
     els.date.value = localDateString();
     els.today.textContent = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
     updateCategories();
@@ -287,6 +343,17 @@
     setTheme(savedTheme === "enabled", false);
 
     els.form.addEventListener("submit", handleSubmit);
+    els.cancelEdit.addEventListener("click", resetEditor);
+    els.budgetForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = Number(els.monthlyBudget.value);
+      if (!Number.isFinite(value) || value <= 0) return showToast("Enter a budget greater than zero.");
+      state.monthlyBudget = Math.round((value + Number.EPSILON) * 100) / 100;
+      try { localStorage.setItem(BUDGET_KEY, String(state.monthlyBudget)); }
+      catch (error) { showToast("Could not save budget. Check browser storage settings."); return; }
+      renderBudget();
+      showToast("Monthly budget saved.");
+    });
     els.description.addEventListener("input", () => { els.error.hidden = true; });
     els.amount.addEventListener("input", () => { els.error.hidden = true; });
     els.search.addEventListener("input", (event) => {
@@ -296,8 +363,10 @@
     document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => setFilter(button.dataset.filter)));
     document.querySelectorAll("[data-type]").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
     els.list.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-delete]");
-      if (button) handleDelete(button.dataset.delete);
+      const editButton = event.target.closest("[data-edit]");
+      const deleteButton = event.target.closest("[data-delete]");
+      if (editButton) startEditing(editButton.dataset.edit);
+      if (deleteButton) handleDelete(deleteButton.dataset.delete);
     });
     els.theme.addEventListener("click", () => setTheme(!document.body.classList.contains("dark-mode")));
     els.exportButton.addEventListener("click", exportTransactions);

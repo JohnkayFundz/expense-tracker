@@ -112,13 +112,23 @@
                   <div class="form-field"><label class="field-label" for="date">Date</label><input class="text-input" id="date" name="date" type="date" required /></div>
                 </div>
                 <p class="form-error" id="formError" role="alert" hidden></p>
-                <button class="primary-button submit-button" type="submit">Save transaction <span aria-hidden="true">↗</span></button>
+                <button class="primary-button submit-button" id="submitTransaction" type="submit">Save transaction <span aria-hidden="true">↗</span></button>
+                <button class="secondary-button cancel-edit-button" id="cancelEdit" type="button" hidden>Cancel editing</button>
                 <p class="form-footnote"><span aria-hidden="true">⌑</span> Saved privately on this device</p>
               </form>
             </article>
             <article class="panel insights-panel" id="spending">
               <div class="panel-heading"><div><p class="eyebrow">WHERE IT GOES</p><h2>Expense breakdown</h2></div><span class="summary-icon expense-icon" aria-hidden="true">◔</span></div>
               <div id="categoryBreakdown" class="category-breakdown"><div class="insight-empty">Your spending categories will appear here.</div></div>
+            </article>
+            <article class="panel budget-panel" id="budget">
+              <div class="panel-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Spending budget</h2></div><span class="summary-icon income-icon" aria-hidden="true">₦</span></div>
+              <form id="budgetForm" class="budget-form">
+                <label class="field-label" for="monthlyBudget">Monthly expense limit <span class="field-hint">NGN (₦)</span></label>
+                <div class="amount-input-wrap"><span aria-hidden="true">₦</span><input id="monthlyBudget" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Set a monthly limit" required /></div>
+                <button class="secondary-button budget-save" type="submit">Save budget</button>
+              </form>
+              <div id="budgetSummary" class="budget-summary" aria-live="polite"><p class="insight-empty">Set a budget to track your spending this month.</p></div>
             </article>
           </aside>
         </section>
