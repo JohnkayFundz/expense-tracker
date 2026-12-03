@@ -10,6 +10,9 @@ A responsive, mobile-friendly personal finance dashboard built with HTML, CSS, a
 - Edit and delete transactions
 - Export all transactions to a CSV file for a personal backup or spreadsheet review
 - Automatic spending breakdown by category
+- Six-month income-versus-expense trend visualization
+- Transaction date-range filtering
+- Downloadable JSON backup and validated restore for transactions and budget
 - Set a monthly spending budget and track progress against expenses in the current month
 - Light and dark themes with a saved preference
 - Responsive layout for phones, tablets, and desktops
@@ -32,7 +35,11 @@ The project uses plain HTML, CSS, and JavaScript, so there is no package install
 
 ## Privacy
 
-Transaction records are stored in this browser using `localStorage`; the app does not send transaction records to a backend. The page loads web fonts from Google Fonts when internet access is available. Use **Export CSV** to make a local backup. Clearing browser storage or switching browsers/devices may remove or hide saved transactions. This is a personal tracking tool, not a bank account or official financial record.
+Transaction records are stored in this browser using `localStorage`; the app does not send transaction records to a backend. The page loads web fonts from Google Fonts when internet access is available. Use **Export CSV** for spreadsheet analysis or **Backup** to download a restorable JSON copy of transactions and the monthly budget. **Restore** replaces the current browser data after confirmation; keep a backup before restoring. Clearing browser storage or switching browsers/devices may remove or hide saved transactions. This is a personal tracking tool, not a bank account or official financial record.
+
+## Data portability
+
+Spendwise supports CSV export for reporting and JSON backup/restore for portability. Backups are user-managed files and are not encrypted by the app; store them somewhere private. Restoring a JSON backup replaces the current local transaction list and budget after validation and confirmation.
 
 ## Project files
 
