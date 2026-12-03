@@ -8,7 +8,7 @@
     expense: ["Food & Dining", "Transport", "Shopping", "Bills", "Health", "Education", "Entertainment", "Home", "Other"],
     income: ["Salary", "Freelance", "Business", "Investment", "Gift", "Other"]
   };
-  const state = { transactions: [], filter: "all", search: "", type: "expense", toastTimer: null, editingId: null, monthlyBudget: 0 };
+  const state = { transactions: [], filter: "all", search: "", dateFrom: "", dateTo: "", type: "expense", toastTimer: null, editingId: null, monthlyBudget: 0 };
 
   const $ = (selector) => document.querySelector(selector);
   const els = {
@@ -30,7 +30,7 @@
     themeIcon: $("#themeIcon"),
     today: $("#todayLabel"),
     toast: $("#toast"),
-    exportButton: $("#exportCsv"),
+    exportButton: $("#exportCsv"),\n    exportJson: $("#exportJson"),\n    importJsonButton: $("#importJsonButton"),\n    importJson: $("#importJson"),\n    dateFrom: $("#dateFrom"),\n    dateTo: $("#dateTo"),\n    clearDateFilter: $("#clearDateFilter"),\n    monthlyTrend: $("#monthlyTrend"),
     submitButton: $("#submitTransaction"),
     cancelEdit: $("#cancelEdit"),
     budgetForm: $("#budgetForm"),
@@ -165,7 +165,90 @@
     showToast("CSV backup prepared for download.");
   }
 
-  function renderCategoryBreakdown() {
+
+  function exportJsonBackup() {
+    const backup = { app: "Spendwise", schemaVersion: 1, exportedAt: new Date().toISOString(), transactions: state.transactions, monthlyBudget: state.monthlyBudget };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `spendwise-backup-${localDateString()}.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("JSON backup downloaded.");
+  }
+
+  function importJsonBackup(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast("Backup file is too large (maximum 5 MB)."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const rows = Array.isArray(parsed) ? parsed : parsed?.transactions;
+        if (!Array.isArray(rows) || rows.length > 10000) throw new Error("Invalid backup format.");
+        const clean = rows.map((item) => {
+          if (!item || !["income", "expense"].includes(item.type) ||
+              typeof item.description !== "string" || !item.description.trim() ||
+              !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 ||
+              typeof item.category !== "string" || !item.category.trim() ||
+              !/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) ||
+              Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || item.date > localDateString()) {
+            throw new Error("Backup contains an invalid transaction.");
+          }
+          return {
+            id: typeof item.id === "string" && item.id ? item.id : (crypto.randomUUID ? crypto.randomUUID() : `tx-${Date.now()}-${Math.random()}`),
+            type: item.type, description: item.description.trim().slice(0, 80),
+            amount: Math.round((Number(item.amount) + Number.EPSILON) * 100) / 100,
+            category: item.category.trim().slice(0, 50), date: item.date,
+            createdAt: Number(item.createdAt) || Date.now()
+          };
+        });
+        const nextBudget = Array.isArray(parsed) ? state.monthlyBudget : Math.max(0, Number(parsed.monthlyBudget) || 0);
+        const previous = state.transactions;
+        const previousBudget = state.monthlyBudget;
+        state.transactions = clean;
+        state.monthlyBudget = nextBudget;
+        if (!persistTransactions()) { state.transactions = previous; state.monthlyBudget = previousBudget; return; }
+        try { localStorage.setItem(BUDGET_KEY, String(nextBudget)); }
+        catch (error) {
+          state.transactions = previous; state.monthlyBudget = previousBudget; persistTransactions();
+          showToast("Could not restore budget. Existing data was kept."); return;
+        }
+        els.monthlyBudget.value = nextBudget || "";
+        render();
+        showToast(`Restored ${clean.length} transactions successfully.`);
+      } catch (error) {
+        showToast(error.message || "This backup file could not be read.");
+      } finally {
+        els.importJson.value = "";
+      }
+    };
+    reader.onerror = () => showToast("Could not read the selected backup file.");
+    reader.readAsText(file);
+  }
+
+  function renderMonthlyTrend() {
+    const now = new Date();
+    const months = [];
+    for (let offset = 5; offset >= 0; offset -= 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const label = new Intl.DateTimeFormat("en-NG", { month: "short" }).format(date);
+      const totals = state.transactions.filter((item) => item.date.slice(0, 7) === key)
+        .reduce((acc, item) => { acc[item.type] += item.amount; return acc; }, { income: 0, expense: 0 });
+      months.push({ key, label, ...totals });
+    }
+    const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
+    els.monthlyTrend.innerHTML = months.map((m) => {
+      const incomeHeight = Math.max(m.income ? 4 : 0, (m.income / max) * 76);
+      const expenseHeight = Math.max(m.expense ? 4 : 0, (m.expense / max) * 76);
+      return `<div class="trend-month" title="${m.label}: income ${money(m.income)}, expenses ${money(m.expense)}">
+        <div class="trend-bars"><span class="trend-bar income-bar" style="height:${incomeHeight}%"></span><span class="trend-bar expense-bar" style="height:${expenseHeight}%"></span></div>
+        <small>${m.label}</small></div>`;
+    }).join("");
+  }
+\n  function renderCategoryBreakdown() {
     const totals = state.transactions
       .filter((item) => item.type === "expense")
       .reduce((result, item) => {
@@ -369,7 +452,7 @@
       if (deleteButton) handleDelete(deleteButton.dataset.delete);
     });
     els.theme.addEventListener("click", () => setTheme(!document.body.classList.contains("dark-mode")));
-    els.exportButton.addEventListener("click", exportTransactions);
+    els.exportButton.addEventListener("click", exportTransactions);\n    els.exportJson.addEventListener("click", exportJsonBackup);\n    els.importJsonButton.addEventListener("click", () => els.importJson.click());\n    els.importJson.addEventListener("change", (event) => importJsonBackup(event.target.files?.[0]));\n    els.dateFrom.addEventListener("change", (event) => { state.dateFrom = event.target.value; renderTransactions(); });\n    els.dateTo.addEventListener("change", (event) => { state.dateTo = event.target.value; renderTransactions(); });\n    els.clearDateFilter.addEventListener("click", () => { state.dateFrom = ""; state.dateTo = ""; els.dateFrom.value = ""; els.dateTo.value = ""; renderTransactions(); });
     $("#jumpToForm").addEventListener("click", () => {
       $("#addTransaction").scrollIntoView({ behavior: "smooth", block: "start" });
       window.setTimeout(() => els.description.focus({ preventScroll: true }), 250);
