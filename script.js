@@ -30,7 +30,14 @@
     themeIcon: $("#themeIcon"),
     today: $("#todayLabel"),
     toast: $("#toast"),
-    exportButton: $("#exportCsv"),\n    exportJson: $("#exportJson"),\n    importJsonButton: $("#importJsonButton"),\n    importJson: $("#importJson"),\n    dateFrom: $("#dateFrom"),\n    dateTo: $("#dateTo"),\n    clearDateFilter: $("#clearDateFilter"),\n    monthlyTrend: $("#monthlyTrend"),
+    exportButton: $("#exportCsv"),
+    exportJson: $("#exportJson"),
+    importJsonButton: $("#importJsonButton"),
+    importJson: $("#importJson"),
+    dateFrom: $("#dateFrom"),
+    dateTo: $("#dateTo"),
+    clearDateFilter: $("#clearDateFilter"),
+    monthlyTrend: $("#monthlyTrend"),
     submitButton: $("#submitTransaction"),
     cancelEdit: $("#cancelEdit"),
     budgetForm: $("#budgetForm"),
@@ -150,8 +157,10 @@
     ];
     const csv = rows.map((row) => row.map((value) => {
       const safe = String(value).replace(/"/g, '""');
-      return /[",\r\n]/.test(safe) ? `"${safe}"` : safe;
-    }).join(",")).join("\r\n");
+      return /[",\r
+]/.test(safe) ? `"${safe}"` : safe;
+    }).join(",")).join("\r
+");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -192,7 +201,7 @@
               typeof item.description !== "string" || !item.description.trim() ||
               !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 ||
               typeof item.category !== "string" || !item.category.trim() ||
-              !/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
               Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || item.date > localDateString()) {
             throw new Error("Backup contains an invalid transaction.");
           }
@@ -248,7 +257,8 @@
         <small>${m.label}</small></div>`;
     }).join("");
   }
-\n  function renderCategoryBreakdown() {
+
+  function renderCategoryBreakdown() {
     const totals = state.transactions
       .filter((item) => item.type === "expense")
       .reduce((result, item) => {
@@ -452,7 +462,13 @@
       if (deleteButton) handleDelete(deleteButton.dataset.delete);
     });
     els.theme.addEventListener("click", () => setTheme(!document.body.classList.contains("dark-mode")));
-    els.exportButton.addEventListener("click", exportTransactions);\n    els.exportJson.addEventListener("click", exportJsonBackup);\n    els.importJsonButton.addEventListener("click", () => els.importJson.click());\n    els.importJson.addEventListener("change", (event) => importJsonBackup(event.target.files?.[0]));\n    els.dateFrom.addEventListener("change", (event) => { state.dateFrom = event.target.value; renderTransactions(); });\n    els.dateTo.addEventListener("change", (event) => { state.dateTo = event.target.value; renderTransactions(); });\n    els.clearDateFilter.addEventListener("click", () => { state.dateFrom = ""; state.dateTo = ""; els.dateFrom.value = ""; els.dateTo.value = ""; renderTransactions(); });
+    els.exportButton.addEventListener("click", exportTransactions);
+    els.exportJson.addEventListener("click", exportJsonBackup);
+    els.importJsonButton.addEventListener("click", () => els.importJson.click());
+    els.importJson.addEventListener("change", (event) => importJsonBackup(event.target.files?.[0]));
+    els.dateFrom.addEventListener("change", (event) => { state.dateFrom = event.target.value; renderTransactions(); });
+    els.dateTo.addEventListener("change", (event) => { state.dateTo = event.target.value; renderTransactions(); });
+    els.clearDateFilter.addEventListener("click", () => { state.dateFrom = ""; state.dateTo = ""; els.dateFrom.value = ""; els.dateTo.value = ""; renderTransactions(); });
     $("#jumpToForm").addEventListener("click", () => {
       $("#addTransaction").scrollIntoView({ behavior: "smooth", block: "start" });
       window.setTimeout(() => els.description.focus({ preventScroll: true }), 250);
