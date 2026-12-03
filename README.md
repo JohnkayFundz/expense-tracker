@@ -1,6 +1,9 @@
 # Spendwise — Expense Tracker
 
-A responsive, mobile-friendly personal finance dashboard built with HTML, CSS, and vanilla JavaScript. Track income and expenses in Nigerian naira (NGN), understand your balance, and review spending categories.
+A responsive personal finance dashboard built with HTML, CSS, and vanilla JavaScript. Track income and expenses in Nigerian naira (NGN), understand your balance, review spending categories, and monitor a monthly expense budget.
+
+**Live demo:** https://expense-tracker-git-main-deejayjohnkay-1047s-projects.vercel.app  
+**Portfolio case study:** [docs/PORTFOLIO-CASE-STUDY.md](docs/PORTFOLIO-CASE-STUDY.md)
 
 ## Features
 
@@ -8,39 +11,40 @@ A responsive, mobile-friendly personal finance dashboard built with HTML, CSS, a
 - Add income or expense transactions with description, amount, category, and date
 - Search and filter transaction history
 - Edit and delete transactions
-- Export all transactions to a CSV file for a personal backup or spreadsheet review
+- Export transactions to CSV for backup or spreadsheet review
 - Automatic spending breakdown by category
-- Set a monthly spending budget and track progress against expenses in the current month
+- Monthly spending budget with current-month progress
 - Light and dark themes with a saved preference
 - Responsive layout for phones, tablets, and desktops
-- Browser local storage for transactions and theme preferences
+- Browser local storage for transactions and preferences
 - No account, backend, external API, or paid service required
 
 ## Run locally
 
-1. Download or clone this repository.
+1. Clone or download this repository.
 2. Open `index.html` in a modern browser.
 
 The project uses plain HTML, CSS, and JavaScript, so there is no package installation or build step.
 
-## Deploy with GitHub Pages
+## Deployment
 
-1. Open the repository's **Settings → Pages**.
-2. Choose **Deploy from a branch**.
-3. Select the `main` branch and `/(root)`, then save.
-4. Wait for GitHub Pages to publish the site.
+The production demo is hosted on Vercel and connected to this GitHub repository. Updates pushed to the configured production branch can trigger a new deployment.
 
-## Privacy
+## Privacy and data storage
 
-Transaction records are stored in this browser using `localStorage`; the app does not send transaction records to a backend. The page loads web fonts from Google Fonts when internet access is available. Use **Export CSV** to make a local backup. Clearing browser storage or switching browsers/devices may remove or hide saved transactions. This is a personal tracking tool, not a bank account or official financial record.
+Transaction records are stored in the current browser using `localStorage`; the app does not send transaction records to a backend. The page loads web fonts from Google Fonts when internet access is available.
+
+Use **Export CSV** to make a local backup. Clearing browser storage or switching browsers/devices may remove or hide saved transactions. Records are not synchronized across devices. This is a personal tracking tool, not a bank account or official financial record.
 
 ## Project files
 
 ```text
 expense-tracker/
-├── index.html   # Dashboard and transaction form
-├── style.css    # Responsive layout, themes, and components
-├── script.js    # Transaction logic, storage, and summaries
+├── index.html
+├── style.css
+├── script.js
+├── docs/
+│   └── PORTFOLIO-CASE-STUDY.md
 ├── README.md
 └── LICENSE
 ```
@@ -51,6 +55,7 @@ expense-tracker/
 - CSS3
 - Vanilla JavaScript (ES6+)
 - Browser localStorage
+- Vercel
 
 ## License
 
