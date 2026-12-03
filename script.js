@@ -187,6 +187,7 @@
 
   function importJsonBackup(file) {
     if (!file) return;
+    if (!window.confirm("Restore this backup? It will replace the transactions and monthly budget currently saved in this browser.")) { els.importJson.value = ""; return; }
     if (file.size > 5 * 1024 * 1024) { showToast("Backup file is too large (maximum 5 MB)."); return; }
     const reader = new FileReader();
     reader.onload = () => {
