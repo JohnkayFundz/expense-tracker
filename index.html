@@ -6,13 +6,11 @@
     <meta name="theme-color" content="#f5f7fb" />
     <meta name="description" content="Spendwise is a polished personal finance workspace to track income, expenses, budgets and spending insights privately." />
     <title>Spendwise — Expense Tracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
     <script src="./script.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="app-shell">
       <aside class="sidebar" aria-label="Main navigation">
         <a class="brand" href="#" aria-label="Spendwise home">
@@ -20,8 +18,8 @@
           <span>spendwise<span class="brand-dot">.</span></span>
         </a>
         <div class="workspace-label">WORKSPACE</div>
-        <nav class="nav-list">
-          <a class="nav-link active" href="#overview"><span aria-hidden="true">▦</span> Overview</a>
+        <nav class="nav-list" aria-label="Workspace">
+          <a class="nav-link active" href="#overview" aria-current="page"><span aria-hidden="true">▦</span> Overview</a>
           <a class="nav-link" href="#transactions"><span aria-hidden="true">↔</span> Transactions</a>
           <a class="nav-link" href="#spending"><span aria-hidden="true">◔</span> Spending insights</a>
         </nav>
@@ -39,7 +37,7 @@
         </div>
       </aside>
 
-      <main class="main-content">
+      <main id="mainContent" class="main-content" tabindex="-1">
         <header class="topbar">
           <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong>Overview</strong></div>
           <div class="topbar-actions">
@@ -111,7 +109,7 @@
                   <div class="form-field"><label class="field-label" for="category">Category</label><select class="text-input" id="category" name="category" required><option value="Food & Dining">Food & Dining</option><option value="Transport">Transport</option><option value="Shopping">Shopping</option><option value="Bills">Bills</option><option value="Health">Health</option><option value="Salary">Salary</option><option value="Freelance">Freelance</option><option value="Business">Business</option><option value="Other">Other</option></select></div>
                   <div class="form-field"><label class="field-label" for="date">Date</label><input class="text-input" id="date" name="date" type="date" required /></div>
                 </div>
-                <p class="form-error" id="formError" role="alert" hidden></p>
+                <p class="form-error" id="formError" role="alert" aria-live="assertive" hidden></p>
                 <button class="primary-button submit-button" id="submitTransaction" type="submit">Save transaction <span aria-hidden="true">↗</span></button>
                 <button class="secondary-button cancel-edit-button" id="cancelEdit" type="button" hidden>Cancel editing</button>
                 <p class="form-footnote"><span aria-hidden="true">⌑</span> Saved privately on this device</p>
@@ -119,7 +117,7 @@
             </article>
             <article class="panel insights-panel" id="spending">
               <div class="panel-heading"><div><p class="eyebrow">WHERE IT GOES</p><h2>Expense breakdown</h2></div><span class="summary-icon expense-icon" aria-hidden="true">◔</span></div>
-              <div class="trend-heading"><strong>Last 6 months</strong><span class="field-hint">Income vs expenses</span></div><div id="monthlyTrend" class="monthly-trend" aria-label="Monthly income and expense comparison"></div><div id="categoryBreakdown" class="category-breakdown"><div class="insight-empty">Your spending categories will appear here.</div></div>
+              <div class="trend-heading"><strong>Last 6 months</strong><span class="field-hint">Income vs expenses</span></div><div id="monthlyTrend" class="monthly-trend" role="img" aria-label="Monthly income and expenses for the last six months"></div><div id="categoryBreakdown" class="category-breakdown"><div class="insight-empty">Your spending categories will appear here.</div></div>
             </article>
             <article class="panel budget-panel" id="budget">
               <div class="panel-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Spending budget</h2></div><span class="summary-icon income-icon" aria-hidden="true">₦</span></div>
