@@ -272,3 +272,18 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 #mainContent:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .skip-link { transition: none; } }
+
+/* Account and cloud sync */
+.cloud-status { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.cloud-panel { margin: 18px 0 22px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.cloud-panel[hidden] { display: none; }
+.cloud-panel-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.cloud-panel-heading h2 { margin:0 0 12px; font-size:18px; }
+.cloud-help,.cloud-message { color:var(--muted); font-size:12px; line-height:1.6; }
+.auth-form { max-width:430px; display:grid; gap:9px; }
+.auth-form .field-label { margin-top:5px; }
+.auth-form .text-input { width:100%; }
+.auth-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+.auth-actions button { min-width:120px; }
+.cloud-message { min-height:18px; margin:8px 0 0; }
+@media (max-width:700px) { .cloud-status { display:none; } .cloud-panel { padding:16px; } }
