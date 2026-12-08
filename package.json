@@ -1,0 +1,12 @@
+{
+  "name": "spendwise-expense-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spendwise personal finance tracker",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

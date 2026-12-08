@@ -49,6 +49,13 @@
     style: "currency", currency: "NGN", minimumFractionDigits: 2, maximumFractionDigits: 2
   }).format(value);
 
+  const MAX_MONEY = Number.MAX_SAFE_INTEGER / 100;
+  const isValidDate = (value) => {
+    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00`);
+    return !Number.isNaN(date.getTime()) && localDateString(date) === value && value <= localDateString();
+  };
+
   const localDateString = (date = new Date()) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -75,8 +82,9 @@
         item && typeof item.id === "string" &&
         ["income", "expense"].includes(item.type) &&
         typeof item.description === "string" &&
-        Number.isFinite(Number(item.amount)) && Number(item.amount) > 0 &&
-        typeof item.category === "string" && typeof item.date === "string"
+        Number.isFinite(Number(item.amount)) && Number(item.amount) > 0 && Number(item.amount) <= MAX_MONEY &&
+        typeof item.description === "string" && item.description.trim().length > 0 &&
+        typeof item.category === "string" && item.category.trim().length > 0 && isValidDate(item.date)
       ).map((item) => ({ ...item, amount: Number(item.amount) }));
     } catch (error) {
       console.warn("Could not load saved transactions.", error);
@@ -116,6 +124,7 @@
     return [...state.transactions]
       .filter((item) => state.filter === "all" || item.type === state.filter)
       .filter((item) => !search || `${item.description} ${item.category} ${item.date}`.toLocaleLowerCase().includes(search))
+      .filter((item) => (!state.dateFrom || item.date >= state.dateFrom) && (!state.dateTo || item.date <= state.dateTo))
       .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
   }
 
@@ -195,6 +204,7 @@
         const parsed = JSON.parse(String(reader.result));
         const rows = Array.isArray(parsed) ? parsed : parsed?.transactions;
         if (!Array.isArray(rows) || rows.length > 10000) throw new Error("Invalid backup format.");
+        const seenIds = new Set();
         const clean = rows.map((item) => {
           if (!item || !["income", "expense"].includes(item.type) ||
               typeof item.description !== "string" || !item.description.trim() ||
@@ -204,15 +214,20 @@
               Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || localDateString(new Date(item.date + "T00:00:00")) !== item.date || item.date > localDateString()) {
             throw new Error("Backup contains an invalid transaction.");
           }
+          let id = typeof item.id === "string" && item.id.trim() ? item.id.trim() : "";
+          if (!id || seenIds.has(id)) id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `tx-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+          seenIds.add(id);
           return {
-            id: typeof item.id === "string" && item.id ? item.id : (crypto.randomUUID ? crypto.randomUUID() : `tx-${Date.now()}-${Math.random()}`),
+            id,
             type: item.type, description: item.description.trim().slice(0, 80),
             amount: Math.round((Number(item.amount) + Number.EPSILON) * 100) / 100,
             category: item.category.trim().slice(0, 50), date: item.date,
             createdAt: Number(item.createdAt) || Date.now()
           };
         });
-        const nextBudget = Array.isArray(parsed) ? state.monthlyBudget : Math.max(0, Number(parsed.monthlyBudget) || 0);
+        const rawBudget = Array.isArray(parsed) ? state.monthlyBudget : Number(parsed.monthlyBudget ?? 0);
+        if (!Number.isFinite(rawBudget) || rawBudget < 0 || rawBudget > MAX_MONEY) throw new Error("Backup contains an invalid monthly budget.");
+        const nextBudget = Math.round((rawBudget + Number.EPSILON) * 100) / 100;
         const previous = state.transactions;
         const previousBudget = state.monthlyBudget;
         state.transactions = clean;
@@ -439,10 +454,11 @@
     els.budgetForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const value = Number(els.monthlyBudget.value);
-      if (!Number.isFinite(value) || value <= 0) return showToast("Enter a budget greater than zero.");
-      state.monthlyBudget = Math.round((value + Number.EPSILON) * 100) / 100;
-      try { localStorage.setItem(BUDGET_KEY, String(state.monthlyBudget)); }
+      if (!Number.isFinite(value) || value <= 0 || value > MAX_MONEY) return showToast("Enter a valid budget within the supported limit.");
+      const nextBudget = Math.round((value + Number.EPSILON) * 100) / 100;
+      try { localStorage.setItem(BUDGET_KEY, String(nextBudget)); }
       catch (error) { showToast("Could not save budget. Check browser storage settings."); return; }
+      state.monthlyBudget = nextBudget;
       renderBudget();
       showToast("Monthly budget saved.");
     });
