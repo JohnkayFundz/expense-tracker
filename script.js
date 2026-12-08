@@ -4,6 +4,7 @@
   const STORAGE_KEY = "spendwise.transactions.v1";
   const THEME_KEY = "darkMode";
   const BUDGET_KEY = "spendwise.monthlyBudget.v1";
+  const DELETED_KEY = "spendwise.deletedTransactions.v1";
   const CATEGORIES = {
     expense: ["Food & Dining", "Transport", "Shopping", "Bills", "Health", "Education", "Entertainment", "Home", "Other"],
     income: ["Salary", "Freelance", "Business", "Investment", "Gift", "Other"]
@@ -428,13 +429,23 @@
     const transaction = state.transactions.find((item) => item.id === id);
     if (!transaction) return;
     const previous = state.transactions;
+    let previousDeleted = [];
+    try {
+      previousDeleted = JSON.parse(localStorage.getItem(DELETED_KEY) || "[]");
+      if (!Array.isArray(previousDeleted)) previousDeleted = [];
+      if (!previousDeleted.includes(id)) localStorage.setItem(DELETED_KEY, JSON.stringify([...previousDeleted, id]));
+    } catch (error) {
+      showToast("Could not safely record this deletion. No changes were made.");
+      return;
+    }
     state.transactions = previous.filter((item) => item.id !== id);
     if (!persistTransactions()) {
       state.transactions = previous;
+      try { localStorage.setItem(DELETED_KEY, JSON.stringify(previousDeleted)); } catch (error) { console.error(error); }
       return;
     }
     render();
-    showToast("Transaction deleted.");
+    showToast("Transaction deleted. Cloud deletion will apply on your next sync.");
   }
 
   function initialize() {
