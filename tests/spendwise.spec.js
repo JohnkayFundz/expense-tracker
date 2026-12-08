@@ -88,3 +88,34 @@ test("keeps the dashboard within the mobile viewport", async ({ page }) => {
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
+
+
+test("offers keyboard skip navigation and accessible workspace landmarks", async ({ page }) => {
+  const skipLink = page.getByRole("link", { name: "Skip to main content" });
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#mainContent")).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
+});
+
+test("neutralizes spreadsheet formulas in exported CSV text fields", async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await addTransaction(page, {
+    description: '=HYPERLINK("https://example.com","Open")',
+    amount: 100,
+    date: today
+  });
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const download = await downloadPromise;
+  const fs = require("node:fs/promises");
+  const csv = await fs.readFile(await download.path(), "utf8");
+  expect(csv).toContain("'=HYPERLINK");
+});
+
+test("does not depend on third-party hosted font stylesheets", async ({ page }) => {
+  const externalFonts = await page.locator('link[href*="fonts.googleapis.com"], link[href*="fonts.gstatic.com"]').count();
+  expect(externalFonts).toBe(0);
+});
