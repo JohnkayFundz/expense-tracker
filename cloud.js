@@ -27,6 +27,16 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     return normalized;
   }
+  function readDeletedIds() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DELETED_KEY) || "[]");
+      return Array.isArray(saved) ? [...new Set(saved.filter(validUUID))] : [];
+    } catch { return []; }
+  }
+  function currentMonthKey() {
+    const now = new Date();
+    return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-01";
+  }
   async function refreshAuth() {
     if (!client) { status.textContent = "Cloud unavailable"; message("#authMessage","Cloud sign-in could not initialize. Refresh and try again."); return; }
     const { data, error } = await client.auth.getSession();
@@ -59,9 +69,22 @@
     try {
       const userId=session.user.id;
       const local=normalizeLocal(localTransactions());
-      const {data:remote,error:readError}=await client.from("transactions").select("id,type,description,amount,category,transaction_date,created_at").order("transaction_date",{ascending:false});
+      let queuedDeletes=readDeletedIds();
+
+      // Read tombstones first so a stale browser cannot resurrect a deleted row.
+      const {data:before,error:readError}=await client.from("transactions")
+        .select("id,deleted_at").order("transaction_date",{ascending:false});
       if (readError) throw readError;
-      const toUpload=local.map(x=>({
+      const remoteDeleted=new Set((before||[]).filter(row=>row.deleted_at).map(row=>row.id));
+
+      // Apply this device's pending deletions as durable tombstones, never hard deletes.
+      if (queuedDeletes.length) {
+        const {error}=await client.from("transactions").update({deleted_at:new Date().toISOString()}).in("id",queuedDeletes);
+        if(error) throw error;
+      }
+      const deletedSet=new Set([...remoteDeleted,...queuedDeletes]);
+      const safeLocal=local.filter(x=>!deletedSet.has(x.id));
+      const toUpload=safeLocal.map(x=>({
         id:x.id,user_id:userId,type:x.type,description:x.description,amount:Number(x.amount),
         category:x.category,transaction_date:x.date
       }));
@@ -69,31 +92,40 @@
         const {error}=await client.from("transactions").upsert(toUpload,{onConflict:"id"});
         if(error) throw error;
       }
-      let deletedIds=[];
-      try { const saved=JSON.parse(localStorage.getItem(DELETED_KEY)||"[]"); if(Array.isArray(saved)) deletedIds=saved.filter(validUUID); } catch {}
-      if(deletedIds.length) {
-        const {error}=await client.from("transactions").delete().in("id",deletedIds);
+      if (queuedDeletes.length) localStorage.setItem(DELETED_KEY,JSON.stringify([]));
+
+      const monthKey=currentMonthKey();
+      const budget=Number(localStorage.getItem(BUDGET_KEY)||0);
+      if (budget>0) {
+        const {error}=await client.from("monthly_budgets").upsert(
+          {user_id:userId,month:monthKey,amount:budget},{onConflict:"user_id,month"}
+        );
         if(error) throw error;
-        localStorage.setItem(DELETED_KEY,JSON.stringify([]));
       }
+      const {data:remote,error:finalReadError}=await client.from("transactions")
+        .select("id,type,description,amount,category,transaction_date,created_at,deleted_at")
+        .order("transaction_date",{ascending:false});
+      if(finalReadError) throw finalReadError;
       const {data:budgets,error:budgetReadError}=await client.from("monthly_budgets").select("month,amount");
       if(budgetReadError) throw budgetReadError;
-      const budget=Number(localStorage.getItem(BUDGET_KEY)||0);
-      if(budget>0) {
-        const month=new Date(); const monthKey=month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0")+"-01";
-        const existing=(budgets||[]).find(x=>x.month===monthKey);
-        if(!existing) { const {error}=await client.from("monthly_budgets").insert({user_id:userId,month:monthKey,amount:budget}); if(error) throw error; }
+
+      const finalDeleted=new Set((remote||[]).filter(row=>row.deleted_at).map(row=>row.id));
+      const merged=new Map(safeLocal.map(x=>[x.id,x]));
+      let mergedCount=0;
+      for(const row of (remote||[])) {
+        if(row.deleted_at || finalDeleted.has(row.id)) continue;
+        if(!merged.has(row.id)) {
+          merged.set(row.id,{
+            id:row.id,type:row.type,description:row.description,amount:Number(row.amount),
+            category:row.category,date:row.transaction_date,createdAt:Date.parse(row.created_at)||Date.now()
+          });
+          mergedCount++;
+        }
       }
-      const merged=new Map(local.map(x=>[x.id,x]));
-      const deletedSet=new Set(deletedIds);
-      for(const row of (remote||[])) if(!deletedSet.has(row.id) && !merged.has(row.id)) merged.set(row.id,{
-        id:row.id,type:row.type,description:row.description,amount:Number(row.amount),
-        category:row.category,date:row.transaction_date,createdAt:Date.parse(row.created_at)||Date.now()
-      });
       localStorage.setItem(STORAGE_KEY,JSON.stringify([...merged.values()]));
-      const currentBudget=(budgets||[]).find(x=>x.month===new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-01");
-      if(currentBudget && !budget) localStorage.setItem(BUDGET_KEY,String(currentBudget.amount));
-      message("#syncMessage","Sync complete. Uploaded "+toUpload.length+" local record(s), applied "+deletedIds.length+" deletion(s), and merged "+(remote||[]).length+" cloud record(s). Your browser backup was preserved.");
+      const currentBudget=(budgets||[]).find(x=>x.month===monthKey);
+      if(currentBudget && !(budget>0)) localStorage.setItem(BUDGET_KEY,String(currentBudget.amount));
+      message("#syncMessage","Sync complete. Uploaded "+toUpload.length+" local record(s), applied "+queuedDeletes.length+" deletion(s), and merged "+mergedCount+" cloud record(s). Your browser backup was preserved.");
       status.textContent="Synced · "+new Date().toLocaleTimeString();
       window.dispatchEvent(new Event("spendwise:cloud-updated"));
     } catch(error) {
