@@ -39,6 +39,15 @@ for each row execute function public.set_updated_at();
 alter table public.transactions enable row level security;
 alter table public.monthly_budgets enable row level security;
 
+drop policy if exists "Users can read their own transactions" on public.transactions;
+drop policy if exists "Users can insert their own transactions" on public.transactions;
+drop policy if exists "Users can update their own transactions" on public.transactions;
+drop policy if exists "Users can delete their own transactions" on public.transactions;
+drop policy if exists "Users can read their own budgets" on public.monthly_budgets;
+drop policy if exists "Users can insert their own budgets" on public.monthly_budgets;
+drop policy if exists "Users can update their own budgets" on public.monthly_budgets;
+drop policy if exists "Users can delete their own budgets" on public.monthly_budgets;
+
 create policy "Users can read their own transactions" on public.transactions for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Users can insert their own transactions" on public.transactions for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "Users can update their own transactions" on public.transactions for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
