@@ -51,7 +51,7 @@
 
   const MAX_MONEY = Number.MAX_SAFE_INTEGER / 100;
   const isValidDate = (value) => {
-    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00`);
     return !Number.isNaN(date.getTime()) && localDateString(date) === value && value <= localDateString();
   };
@@ -166,9 +166,9 @@
     ];
     const csv = rows.map((row) => row.map((value) => {
       const raw = String(value);
-const formulaSafe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? "'" + raw : raw;
-const safe = formulaSafe.replace(/"/g, '""');
-return safe.includes(",") || safe.includes('"') || safe.includes("\r") || safe.includes("\n") ? '"' + safe + '"' : safe;
+      const formulaSafe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? "'" + raw : raw;
+      const safe = formulaSafe.replace(/"/g, '""');
+      return safe.includes(",") || safe.includes('"') || safe.includes("\r") || safe.includes("\n") ? '"' + safe + '"' : safe;
     }).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
