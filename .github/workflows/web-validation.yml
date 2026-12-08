@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate static web app
+    name: Validate Spendwise
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -23,14 +23,31 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Verify required app files
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Verify required app and test files
         run: |
           test -f index.html
           test -f script.js
           test -f style.css
+          test -f tests/spendwise.spec.js
 
       - name: Check JavaScript syntax
-        run: node --check script.js
+        run: |
+          node --check script.js
+          node --check playwright.config.js
+          node --check tests/spendwise.spec.js
+
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile end-to-end tests
+        run: npm run test:e2e
 
       - name: Check patch whitespace
         run: git diff --check
