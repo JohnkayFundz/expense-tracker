@@ -7,7 +7,9 @@
     <meta name="description" content="Spendwise is a polished personal finance workspace to track income, expenses, budgets and spending insights privately." />
     <title>Spendwise — Expense Tracker</title>
     <link rel="stylesheet" href="./style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="./script.js" defer></script>
+    <script src="./cloud.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -41,11 +43,30 @@
         <header class="topbar">
           <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong>Overview</strong></div>
           <div class="topbar-actions">
+            <span id="cloudStatus" class="cloud-status" role="status">Local mode</span>
+            <button class="secondary-button" id="accountToggle" type="button">Cloud account</button>
             <span class="today-label" id="todayLabel"></span>
             <button class="icon-button" id="darkModeToggle" type="button" aria-label="Switch color theme" aria-pressed="false" title="Switch theme"><span id="themeIcon" aria-hidden="true">☾</span></button>
           </div>
         </header>
 
+        <section class="cloud-panel" id="cloudPanel" aria-labelledby="cloudTitle" hidden>
+          <div class="cloud-panel-heading"><div><p class="eyebrow">PRIVATE CLOUD SYNC</p><h2 id="cloudTitle">Your account & cloud backup</h2></div><button class="text-button" id="closeCloudPanel" type="button">Close</button></div>
+          <div id="authArea">
+            <p class="cloud-help">Create an account or sign in to access your finances across devices. Your existing browser records remain untouched until you choose to sync.</p>
+            <form id="authForm" class="auth-form">
+              <label class="field-label" for="authEmail">Email</label><input class="text-input" id="authEmail" type="email" autocomplete="email" required maxlength="254" />
+              <label class="field-label" for="authPassword">Password</label><input class="text-input" id="authPassword" type="password" autocomplete="current-password" minlength="8" required />
+              <div class="auth-actions"><button class="primary-button" id="signInButton" type="submit">Sign in</button><button class="secondary-button" id="signUpButton" type="button">Create account</button></div>
+              <p class="cloud-message" id="authMessage" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <div id="signedInArea" hidden>
+            <p class="cloud-help">Signed in as <strong id="signedInEmail"></strong>. Cloud data is protected by account-level row security.</p>
+            <div class="auth-actions"><button class="primary-button" id="syncButton" type="button">Sync this device</button><button class="secondary-button" id="signOutButton" type="button">Sign out</button></div>
+            <p class="cloud-message" id="syncMessage" role="status" aria-live="polite">Sync is manual. Local records are never cleared by signing out.</p>
+          </div>
+        </section>
         <section class="page-heading" id="overview">
           <div>
             <p class="eyebrow">YOUR FINANCIAL SNAPSHOT</p>
