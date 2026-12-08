@@ -168,8 +168,7 @@
       const raw = String(value);
 const formulaSafe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? "'" + raw : raw;
 const safe = formulaSafe.replace(/"/g, '""');
-return /[",
-]/.test(safe) ? '"' + safe + '"' : safe;
+return safe.includes(",") || safe.includes('"') || safe.includes("\r") || safe.includes("\n") ? '"' + safe + '"' : safe;
     }).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
