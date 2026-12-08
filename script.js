@@ -505,5 +505,19 @@
     });
   }
 
+  window.addEventListener("spendwise:cloud-updated", () => {
+    // Cloud sync has already persisted the merged records; refresh the in-memory
+    // view so the dashboard reflects them without a manual page reload.
+    state.transactions = loadTransactions();
+    try {
+      const savedBudget = Number(localStorage.getItem(BUDGET_KEY));
+      state.monthlyBudget = Number.isFinite(savedBudget) && savedBudget >= 0 && savedBudget <= MAX_MONEY ? savedBudget : 0;
+    } catch (error) {
+      console.warn("Budget preference unavailable after cloud sync.", error);
+    }
+    els.monthlyBudget.value = state.monthlyBudget || "";
+    render();
+  });
+
   document.addEventListener("DOMContentLoaded", initialize);
 })();
