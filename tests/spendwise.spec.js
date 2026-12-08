@@ -80,8 +80,8 @@ test("exports and restores a validated JSON backup", async ({ page }) => {
   await expect(page.getByText("Backup test")).toBeVisible();
 });
 
-test("keeps the dashboard within the mobile viewport", async ({ page, isMobile }) => {
-  if (!isMobile) test.skip();
+test("keeps the dashboard within the mobile viewport", async ({ page }) => {
+  if (!test.info().project.use.isMobile) test.skip();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth
