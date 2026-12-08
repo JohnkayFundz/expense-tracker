@@ -165,8 +165,11 @@
         .map((item) => [item.date, item.type, item.description, item.category, item.amount.toFixed(2)])
     ];
     const csv = rows.map((row) => row.map((value) => {
-      const safe = String(value).replace(/"/g, '""');
-      return /[",\r\n]/.test(safe) ? `"${safe}"` : safe;
+      const raw = String(value);
+const formulaSafe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? "'" + raw : raw;
+const safe = formulaSafe.replace(/"/g, '""');
+return /[",
+]/.test(safe) ? '"' + safe + '"' : safe;
     }).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -208,7 +211,7 @@
         const clean = rows.map((item) => {
           if (!item || !["income", "expense"].includes(item.type) ||
               typeof item.description !== "string" || !item.description.trim() ||
-              !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 ||
+              !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 || Number(item.amount) > MAX_MONEY ||
               typeof item.category !== "string" || !item.category.trim() ||
               !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
               Number.isNaN(new Date(item.date + "T00:00:00").getTime()) || localDateString(new Date(item.date + "T00:00:00")) !== item.date || item.date > localDateString()) {
@@ -267,7 +270,7 @@
       const incomeHeight = Math.max(m.income ? 4 : 0, (m.income / max) * 76);
       const expenseHeight = Math.max(m.expense ? 4 : 0, (m.expense / max) * 76);
       return `<div class="trend-month" title="${m.label}: income ${money(m.income)}, expenses ${money(m.expense)}">
-        <div class="trend-bars"><span class="trend-bar income-bar" style="height:${incomeHeight}%"></span><span class="trend-bar expense-bar" style="height:${expenseHeight}%"></span></div>
+        <div class="trend-bars" aria-hidden="true"><span class="trend-bar income-bar" style="height:${incomeHeight}%"></span><span class="trend-bar expense-bar" style="height:${expenseHeight}%"></span></div>
         <small>${m.label}</small></div>`;
     }).join("");
   }
@@ -390,8 +393,8 @@
     const category = els.category.value;
     const date = els.date.value;
     if (!description) return showError("Please enter a description.");
-    if (!Number.isFinite(amount) || amount <= 0) return showError("Enter an amount greater than zero.");
-    if (!date || date > localDateString()) return showError("Choose a valid date that is not in the future.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_MONEY) return showError("Enter a valid amount within the supported limit.");
+    if (!isValidDate(date)) return showError("Choose a valid date that is not in the future.");
     if (!category) return showError("Choose a category.");
 
     const roundedAmount = Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -437,8 +440,10 @@
 
   function initialize() {
     state.transactions = loadTransactions();
-    try { state.monthlyBudget = Math.max(0, Number(localStorage.getItem(BUDGET_KEY)) || 0); }
-    catch (error) { console.warn("Budget preference unavailable.", error); }
+    try {
+      const savedBudget = Number(localStorage.getItem(BUDGET_KEY));
+      state.monthlyBudget = Number.isFinite(savedBudget) && savedBudget >= 0 && savedBudget <= MAX_MONEY ? savedBudget : 0;
+    } catch (error) { console.warn("Budget preference unavailable.", error); }
     if (state.monthlyBudget) els.monthlyBudget.value = state.monthlyBudget;
     els.date.value = localDateString();
     els.today.textContent = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
